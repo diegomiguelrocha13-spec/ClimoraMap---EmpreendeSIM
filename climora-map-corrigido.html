@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Climora Map — sombra também é mobilidade</title>
+<meta name="claude:search" content="Climora Map é um mapa interativo que prioriza pontos de ônibus expostos ao calor em Osasco, SP, com um índice de vulnerabilidade térmica (IVT), fichas dos pontos, ranking, formulário de avaliação popular e exportação CSV/GeoJSON. Usa paradas georreferenciadas e avaliações de conservação com origem identificada. Parecido com um painel de diagnóstico urbano de adaptação climática.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f3;--sf:#fff;--ink:#13231f;--mut:#566762;--ln:#d6ddd8;--br:#0b6b5b;--on:#fff;--hi:#b42318;--md:#a15c07;--lo:#13703f;--pe:#5f6b7a;--gr:#e4ebe6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1714;--sf:#16221e;--ink:#e8f0ec;--mut:#9fb2ab;--ln:#2a3b35;--br:#3fb89f;--on:#06201a;--hi:#ff8a7a;--md:#f0b45a;--lo:#5fd08f;--pe:#9aa7b5;--gr:#1d2d27}}
+:root[data-theme="dark"]{--bg:#0e1714;--sf:#16221e;--ink:#e8f0ec;--mut:#9fb2ab;--ln:#2a3b35;--br:#3fb89f;--on:#06201a;--hi:#ff8a7a;--md:#f0b45a;--lo:#5fd08f;--pe:#9aa7b5;--gr:#1d2d27}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--sf);border-bottom:1px solid var(--ln)}
+.logo{font-weight:800;font-size:20px;color:var(--br);letter-spacing:-.5px}
+.tag{font-size:12px;color:var(--mut)}
+.demo{margin-left:auto;font-size:11px;font-weight:700;border:1px solid var(--md);color:var(--md);border-radius:99px;padding:2px 8px;white-space:nowrap}
+main{flex:1;min-height:0;position:relative;order:2}
+nav{order:3;display:flex;background:var(--sf);border-top:1px solid var(--ln)}
+nav button{flex:1;padding:10px 2px;border:0;background:none;color:var(--mut);font:600 12px system-ui,sans-serif;cursor:pointer}
+nav button[aria-current="page"]{color:var(--br);box-shadow:inset 0 3px var(--br)}
+@media(min-width:800px){nav{order:1;border-top:0;border-bottom:1px solid var(--ln)}nav button{flex:none;padding:11px 20px;font-size:14px}nav button[aria-current="page"]{box-shadow:inset 0 -3px var(--br)}}
+.view{position:absolute;inset:0;overflow:auto;padding:14px}
+.view.mapv{padding:0;display:flex;flex-direction:column;overflow:hidden}
+.wrap{max-width:860px;margin:0 auto}
+h1,h2,h3{margin:.2em 0 .4em;line-height:1.2}h2{font-size:19px}h3{font-size:16px}
+.mut{color:var(--mut);font-size:13px}
+.bar{display:flex;gap:6px;padding:8px;overflow-x:auto;background:var(--sf);border-bottom:1px solid var(--ln)}
+input,select,textarea,button.btn{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:40px}
+.bar input{min-width:150px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.mk:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+button.btn{cursor:pointer;font-weight:600}
+button.pri{background:var(--br);color:var(--on);border-color:var(--br)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;padding:5px 10px;font-size:12px;background:var(--sf);border-bottom:1px solid var(--ln)}
+.leg b.hi{color:var(--hi)}.leg b.md{color:var(--md)}.leg b.lo{color:var(--lo)}.leg b.pe{color:var(--pe)}.leg span:last-child{margin-left:auto;color:var(--mut)}
+.mapw{position:relative;flex:1;min-height:0;background:var(--gr);overflow:hidden}
+#tiles{position:absolute;inset:0;overflow:hidden;pointer-events:none}#tiles img{position:absolute;max-width:none;user-select:none}
+#att{position:absolute;right:0;top:0;background:#fffc;color:#222;font-size:11px;padding:2px 6px;z-index:4}@media(min-width:800px){#att{right:auto;left:0;top:auto;bottom:0}}.zc,#sheet{z-index:3}#att a{color:#0b4f8a}
+.zc button[aria-pressed="true"]{background:var(--br);color:var(--on)}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map{position:absolute;z-index:1}
+.gl{stroke:var(--ln);stroke-width:1;opacity:.7}
+.hi{--c:var(--hi)}.md{--c:var(--md)}.lo{--c:var(--lo)}.pe{--c:var(--pe)}
+.mk{cursor:pointer}.mk .sh{fill:var(--c);stroke:var(--sf);stroke-width:2}.mk.pe .sh{fill:var(--sf);stroke:var(--c);stroke-dasharray:3 2}
+.lb{font:700 11px system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--gr);stroke-width:3px}
+.zc{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zc button{width:42px;height:42px;font-size:20px;padding:0}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:60%;overflow:auto;background:var(--sf);border-top:1px solid var(--ln);border-radius:14px 14px 0 0;padding:14px;box-shadow:0 -6px 20px #0003}
+@media(min-width:800px){#sheet{left:auto;top:0;width:370px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--ln)}}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.x{border:0;background:none;font-size:20px;color:var(--mut);cursor:pointer;min-width:40px;min-height:40px}
+.b{display:inline-block;font-weight:700;font-size:13px;color:var(--c);border:1.5px solid var(--c);border-radius:99px;padding:1px 9px}
+.big{font-size:20px;margin-left:8px}
+.crit{margin:9px 0}.crit .t{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.trk{height:7px;background:var(--gr);border-radius:9px;overflow:hidden;margin-top:3px}.trk i{display:block;height:100%;background:var(--br)}
+.box{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:6px 12px;font-size:13px}.chip b{font-size:18px;display:block}
+.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}th{font-size:12px;color:var(--mut)}
+.g2{display:grid;gap:10px;grid-template-columns:1fr 1fr}.g2 .full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+.f input,.f select,.f textarea{width:100%}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;max-width:90vw;z-index:9}
+a{color:var(--br)}
+@media print{nav,.bar,.zc,#sheet{display:none!important}.view{position:static;overflow:visible}}
+
+.data-status{padding:6px 10px;background:var(--sf);border-bottom:1px solid var(--ln);font-size:12px;color:var(--mut)}
+#legenditems{display:flex;gap:12px;flex-wrap:wrap}.leg #legenditems span:last-child{margin-left:0;color:inherit}
+.tile-status{position:absolute;z-index:2;top:8px;left:60px;right:12px;padding:8px;background:var(--sf);border:1px solid var(--ln);border-radius:8px;font-size:12px;pointer-events:none}
+#tiles img{display:block}.mapw{background:#e4ebe6}.cluster{cursor:pointer}.cluster circle{fill:#0b6b5b;stroke:#fff;stroke-width:2}.cluster text{fill:white;font:bold 12px system-ui;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#cnt{white-space:nowrap}.mk .sh{stroke:#fff}.mk.pe .sh{fill:#667783;stroke:#fff;stroke-dasharray:none}.mk .lb{stroke:#fff;fill:#152521}.bar select{flex-shrink:0}.bar button{white-space:nowrap;flex-shrink:0}.bar input{flex:1}
+</style>
+</head>
+<body>
+<header><div><div class="logo">climora.</div><div class="tag">Sombra também é mobilidade</div></div><span class="demo">OSASCO · BASE REAL</span></header>
+
+<main>
+<section class="view mapv" id="v-mapa" aria-label="Mapa de pontos">
+ <div class="bar" role="search">
+  <input id="fq" type="search" placeholder="Buscar ponto ou bairro" aria-label="Buscar ponto ou bairro">
+  <select id="fb" aria-label="Filtrar por bairro"></select>
+  <select id="fc" aria-label="Filtrar por prioridade"><option value="">Toda prioridade</option><option value="hi">Alta</option><option value="md">Moderada</option><option value="lo">Baixa</option><option value="pe">Pendente de vistoria</option></select>
+  <select id="fs" aria-label="Filtrar por sombra"><option value="">Qualquer sombra</option><option value="100">Sem sombra</option><option value="50">Sombra parcial</option><option value="0">Boa sombra</option><option value="null">Sombra não avaliada</option></select>
+  <select id="fcon" aria-label="Filtrar conservação"><option value="">Toda conservação</option><option value="bom">Boa</option><option value="regular">Regular</option><option value="ruim">Ruim</option><option value="sem_abrigo">Sem abrigo</option><option value="desconhecido">Não avaliada</option></select>
+  <select id="mode" aria-label="Colorir mapa por"><option value="conservacao">Mapa: conservação</option><option value="ivt">Mapa: prioridade térmica</option></select>
+  <button id="sync" class="btn">↻ Atualizar pontos</button>
+ </div>
+ <div class="leg"><span id="legenditems"></span><span id="cnt"></span></div>
+ <div id="dataStatus" class="data-status" role="status"></div>
+ <div class="mapw">
+  <div id="tiles"></div><div id="tileStatus" class="tile-status" hidden>Mapa de ruas indisponível. Verifique a internet ou tente o botão de ruas.</div><div id="att" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+  <svg id="map" role="application" aria-label="Mapa georreferenciado de Osasco. Arraste para mover, use dois dedos ou a roda para ampliar."></svg>
+  <div class="zc"><button class="btn" id="zi" aria-label="Aproximar">+</button><button class="btn" id="zo" aria-label="Afastar">−</button><button class="btn" id="zr" aria-label="Enquadrar todos os pontos">⤢</button><button class="btn" id="zt" aria-label="Mostrar ou ocultar mapa de ruas" aria-pressed="true">🛣️</button></div>
+  <div id="sheet" tabindex="-1" hidden></div>
+ </div>
+</section>
+
+<section class="view" id="v-rank" hidden><div class="wrap">
+ <h2>Painel de prioridades</h2>
+ <p class="mut">Ordenado pelo IVT (0–100). Pontos sem dados completos ficam por último como “pendente de vistoria”: ausência de dado não é ausência de risco.</p>
+ <div class="chips" id="chips"></div>
+ <div class="tw"><table><thead><tr><th>#</th><th>Ponto</th><th>IVT</th><th>Classe</th><th>Conservação</th><th>Fatores que mais pesam</th><th></th></tr></thead><tbody id="rb"></tbody></table></div>
+ <h3 style="margin-top:18px">Exportar diagnóstico</h3>
+ <p class="mut">Gera os dados para planilha ou para outro mapa (GeoJSON). Copie o texto abaixo.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn" id="ecsv">Gerar CSV</button><button class="btn" id="ejson">Gerar GeoJSON</button><button class="btn pri" id="ecp">Copiar</button><span class="mut" id="est" role="status"></span></div>
+ <textarea id="ta" readonly rows="8" style="width:100%;font:12px ui-monospace,monospace" aria-label="Dados exportados"></textarea>
+</div></section>
+
+<section class="view" id="v-av" hidden><div class="wrap">
+ <h2>Avaliar um ponto</h2>
+ <p class="mut">Avalie um ponto existente clicando nele no mapa, ou registre um ponto ainda não mapeado. Não informe nomes de pessoas nem anexe fotos com rostos ou placas. Neste protótipo, o relato fica salvo só neste navegador e é marcado como “revisão manual pendente”.</p>
+ <div class="box" id="editNotice" hidden></div><div class="g2 f">
+  <div class="full"><label for="an">Nome ou referência do ponto</label><input id="an" maxlength="60" placeholder="Ex.: Av. Principal, em frente ao nº 100"></div>
+  <div><label for="ab">Bairro</label><input id="ab" maxlength="40" list="bl"><datalist id="bl"></datalist></div>
+  <div><label>&nbsp;</label><button class="btn" id="ac" style="width:100%">Usar centro do mapa</button></div>
+  <div><label for="alat">Latitude</label><input id="alat" inputmode="decimal" placeholder="-23,5300"></div>
+  <div><label for="alon">Longitude</label><input id="alon" inputmode="decimal" placeholder="-46,7900"></div>
+  <div class="full"><label for="acon">Estado de conservação observado</label><select id="acon"><option value="desconhecido">Não avaliado</option><option value="bom">Bom</option><option value="regular">Regular</option><option value="ruim">Ruim</option><option value="sem_abrigo">Sem abrigo</option></select></div>
+   <div id="cr" class="full g2" style="padding:0"></div>
+  <div class="full"><label for="ao">Observações (opcional)</label><textarea id="ao" maxlength="200" rows="2"></textarea></div>
+ </div>
+ <div class="box" id="prev" aria-live="polite"></div>
+ <button class="btn pri" id="as">Registrar avaliação</button> <button class="btn" id="cancelEdit" hidden>Cancelar edição</button> <span id="aerr" role="alert" style="color:var(--hi);font-weight:600"></span>
+ <h3 style="margin-top:20px">Minhas contribuições (<span id="nc">0</span>)</h3>
+ <button class="btn" id="ad">Apagar todas</button>
+</div></section>
+
+<section class="view" id="v-sobre" hidden><div class="wrap">
+ <h2>Sobre o Climora Map</h2>
+ <p>O Climora Map mostra <strong>onde agir, por que agir e como transformar o diagnóstico em intervenção</strong> nos pontos de ônibus mais expostos ao calor. A população não paga pela sombra: o serviço é sustentado por clientes institucionais.</p>
+ <div class="box"><strong>Atenção:</strong> o mapa usa coordenadas reais de fontes abertas. A base inicial é uma amostra de paradas publicadas no <a href="https://cualbondi.com/br/a/r298470/osasco/?lang=pt" target="_blank" rel="noopener">Cualbondi</a>. A sincronização consulta o <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a> via Overpass dentro do limite administrativo de Osasco. A cobertura é colaborativa e pode ser incompleta. As coordenadas não são vistoria; a presença de abrigo não comprova bom estado. Dados ausentes ficam não avaliados. As avaliações feitas aqui são locais e pendentes de revisão.</div>
+ <h3>Índice de Vulnerabilidade Térmica (IVT)</h3>
+ <p>Pontuação operacional de 0 a 100 para ordenar intervenções. Cada critério vale 0, 50 ou 100. Modelo proposto pela equipe, não é índice científico validado nem previsão médica.</p>
+ <div class="tw"><table><thead><tr><th>Critério</th><th>Peso</th><th>0</th><th>50</th><th>100</th></tr></thead><tbody id="wt"></tbody></table></div>
+ <p><code>IVT = 0,30·sombra + 0,25·abrigo + 0,20·arborização + 0,15·vulnerabilidade + 0,10·fluxo</code><br>Exemplo: 100, 100, 100, 50, 50 resultam em 87,5. Classes: baixa (&lt;40), moderada (40 a &lt;75), alta (≥75).</p>
+ <h3>Limites e cuidados</h3>
+ <p>Estimativas de custo são hipóteses do plano de negócio, não cotações. Não se promete redução em °C sem medição. Alertas de calor: consulte os <a href="https://avisos.inmet.gov.br/" target="_blank" rel="noopener">avisos oficiais do INMET</a>; eles valem para o município, não para cada ponto.</p>
+ <h3>Próximos passos</h3>
+ <p>Vistoriar pontos reais em campo, confirmar conservação, sombra e demais critérios; solicitar inventário atualizado à <a href="https://osasco.sp.gov.br/companhia-municipal-de-transportes-de-osasco/" target="_blank" rel="noopener">CMTO</a>.</p>
+</div></section>
+</main>
+
+<nav aria-label="Seções">
+ <button data-v="mapa" aria-current="page">🗺️ Mapa</button><button data-v="rank">📊 Prioridades</button><button data-v="av">📝 Avaliar</button><button data-v="sobre">ℹ️ Método</button>
+</nav>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1=n=>n.toFixed(1).replace(".",",");
+const K=["sombra","abrigo","arv","vuln","fluxo"];
+const W={sombra:.30,abrigo:.25,arv:.20,vuln:.15,fluxo:.10};
+const LAB={sombra:"Sombra",abrigo:"Abrigo",arv:"Arborização",vuln:"Vulnerabilidade",fluxo:"Fluxo"};
+const OPT={sombra:{0:"Boa sombra no horário",50:"Sombra parcial",100:"Sem sombra"},abrigo:{0:"Proteção adequada",50:"Parcial ou deteriorado",100:"Ausente ou inadequado"},arv:{0:"Presente e funcional",50:"Poucas árvores",100:"Sem árvores próximas"},vuln:{0:"Menor no recorte",50:"Intermediária",100:"Maior no recorte"},fluxo:{0:"Baixo",50:"Médio",100:"Alto"}};
+const CN={hi:"Alta",md:"Moderada",lo:"Baixa",pe:"Pendente de vistoria"},IC={hi:"▲",md:"◆",lo:"●",pe:"○"};
+const ivt=p=>K.every(k=>p[k]===0||p[k]===50||p[k]===100)?K.reduce((s,k)=>s+W[k]*p[k],0):null;
+const cls=v=>v==null?"pe":v>=75?"hi":v>=40?"md":"lo";
+const CONS={bom:"Bom",regular:"Regular",ruim:"Ruim",sem_abrigo:"Sem abrigo",desconhecido:"Não avaliado"};
+const cc=p=>({bom:"lo",regular:"md",ruim:"hi",sem_abrigo:"hi",desconhecido:"pe"}[p.conservacao]||"pe");
+const seed=[[2693139, "Parada Carrefur", -23.540012, -46.769188], [2693094, "Parada Teatro Municipal", -23.540567, -46.768741], [1083203, "Avenida Manoel Pedro Pimentel, 200", -23.535092, -46.760945], [1085720, "Avenida Manoel Pedro Pimentel", -23.532152, -46.760159], [1059848, "Rod. Anhanguera", -23.487111, -46.768456], [1059852, "Rod. Anhanguera", -23.493113, -46.765871], [1059854, "Rod. Anhanguera", -23.49467, -46.762643], [1059850, "Rod. Anhanguera", -23.491987, -46.766671]].map(r=>({id:"B"+r[0],nome:r[1],bairro:"",lat:r[2],lon:r[3],sombra:null,abrigo:null,arv:null,vuln:null,fluxo:null,conservacao:"desconhecido",abrigoOSM:"",obs:"",orig:"cualbondi",url:"https://cualbondi.com/br/parada/"+r[0]+"/?lang=pt"}));
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch(e){return fallback}};
+const write=(key,data)=>{try{localStorage.setItem(key,JSON.stringify(data));return true}catch(e){return false}};
+let cache=read("climora:osm:v3",null),D=Array.isArray(cache?.points)&&cache.points.length?cache.points:seed;
+let C=read("climora:contrib:v3",[]);if(!Array.isArray(C))C=[];
+let R=read("climora:reports:v3",{});if(!R||typeof R!=="object"||Array.isArray(R))R={};
+const save=()=>{const a=write("climora:contrib:v3",C),b=write("climora:reports:v3",R);return a&&b};
+const ALL=()=>D.concat(C,seed.filter(p=>R[p.id]&&!D.some(q=>q.id===p.id))).map(p=>Object.assign({conservacao:"desconhecido",bairro:""},p,R[p.id]||{}));
+const RAD=Math.PI/180,EARTH=6378.137,WORLD=2*Math.PI*EARTH;
+const merc=lat=>-EARTH*Math.log(Math.tan(Math.PI/4+Math.max(-85.05112878,Math.min(85.05112878,lat))*RAD/2));
+const px=p=>({x:EARTH*p.lon*RAD,y:merc(p.lat)});
+const unpx=(x,y)=>({lon:x/EARTH/RAD,lat:Math.atan(Math.sinh(-y/EARTH))/RAD});
+const CITY={south:-23.609067,west:-46.821827,north:-23.457985,east:-46.74704};
+const F={q:"",bairro:"",cls:"",sombra:"",conservacao:""};let mode="conservacao";
+const flt=()=>ALL().filter(p=>{const v=ivt(p);return(!F.bairro||p.bairro===F.bairro)&&(!F.cls||cls(v)===F.cls)&&(!F.conservacao||p.conservacao===F.conservacao)&&(F.sombra===""||String(p.sombra)===F.sombra)&&(!F.q||(p.nome+" "+p.bairro).toLowerCase().includes(F.q))});
+function legend(){ $("#legenditems").innerHTML=mode==="ivt"?'<span><b class="hi">▲</b> Alta (≥75)</span><span><b class="md">◆</b> Moderada (40–74)</span><span><b class="lo">●</b> Baixa (&lt;40)</span><span><b class="pe">●</b> Pendente</span>':'<span><b class="lo">●</b> Bom</span><span><b class="md">◆</b> Regular</span><span><b class="hi">▲</b> Ruim / sem abrigo</span><span><b class="pe">●</b> Não avaliado</span>';}
+function status(msg=""){const base=D===seed?`Amostra inicial: ${D.length} paradas · Cualbondi`:`${D.length} paradas · OpenStreetMap · ${new Date(cache?.date||Date.now()).toLocaleString("pt-BR")}`;$("#dataStatus").textContent=base+(msg?" | "+msg:"");}
+function osmPoint(e){const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+ const sh=t.shelter||"",raw=t["shelter:condition"]||t.condition||"";
+ const condition=sh==="no"?"sem_abrigo":({good:"bom",excellent:"bom",fair:"regular",average:"regular",poor:"ruim",bad:"ruim",very_bad:"ruim"}[raw]||"desconhecido");
+ return {id:"O"+e.type+e.id,nome:t.name||t["addr:street"]||t.ref&&"Ponto "+t.ref||"Ponto de ônibus OSM "+e.id,bairro:t["addr:suburb"]||t["addr:neighbourhood"]||"",lat,lon,sombra:null,abrigo:sh==="no"?100:null,arv:null,vuln:null,fluxo:null,conservacao:condition,abrigoOSM:sh,conditionTag:raw,obs:"",orig:"osm",url:"https://www.openstreetmap.org/"+e.type+"/"+e.id};}
+let syncing=false;
+async function sync(){if(syncing)return;syncing=true;$("#sync").disabled=true;status("Sincronizando com OpenStreetMap…");
+ const q='[out:json][timeout:35];rel["boundary"="administrative"]["admin_level"="8"]["name"="Osasco"](-23.62,-46.84,-23.44,-46.73);map_to_area->.city;(nwr["highway"="bus_stop"](area.city);nwr["public_transport"="platform"]["bus"="yes"](area.city););out center;';
+ try{let data=null;for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"]){try{const a=new AbortController(),timer=setTimeout(()=>a.abort(),40000);try{const res=await fetch(endpoint+"?data="+encodeURIComponent(q),{signal:a.signal});if(!res.ok)throw Error(res.status);const j=await res.json();if(!Array.isArray(j.elements)||!j.elements.length||j.remark)throw Error("Resposta incompleta");data=j;break}finally{clearTimeout(timer)}}catch(err){}}
+ if(!data)throw Error("Sem resposta");const points=data.elements.map(osmPoint).filter(Boolean);if(!points.length)throw Error("Sem pontos");
+ // Evita duplicar a mesma plataforma quando nó e área têm o mesmo nome e estão a poucos metros.
+ const unique=[];for(const p of points.sort((a,b)=>Number(b.id.startsWith("Onode"))-Number(a.id.startsWith("Onode")))){const xy=px(p);if(!unique.some(u=>u.nome===p.nome&&!p.nome.startsWith("Ponto de ônibus OSM")&&Math.hypot(px(u).x-xy.x,px(u).y-xy.y)<.008))unique.push(p);}
+ cache={date:new Date().toISOString(),points:unique};D=unique;write("climora:osm:v3",cache);fillB();rank();sheet();draw();status("Sincronização concluída · cobertura colaborativa");
+ }catch(err){status("Não foi possível sincronizar; mantendo a base disponível. Tente novamente com internet.");}finally{syncing=false;$("#sync").disabled=false;}}
+
+let sel=null,V={x:0,y:0,k:80},fitted=false;
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
+
+/* ---------- mapa ---------- */
+const map=$("#map");
+function fit(){const r=map.getBoundingClientRect();if(!r.width||!r.height)return;
+ const a=px({lat:CITY.north,lon:CITY.west}),b=px({lat:CITY.south,lon:CITY.east});
+ V.x=(a.x+b.x)/2;V.y=(a.y+b.y)/2;V.k=Math.max(8,Math.min((r.width-48)/(b.x-a.x),(r.height-48)/(b.y-a.y),120));fitted=true;}
+function draw(){const r=map.getBoundingClientRect(),w=r.width,h=r.height;if(!w||!h)return;if(!fitted)fit();
+ const sx=x=>(x-V.x)*V.k+w/2,sy=y=>(y-V.y)*V.k+h/2;
+ let s="";const L=flt().map(p=>({p,v:ivt(p),c:px(p)}));const visible=L.map(o=>({...o,X:sx(o.c.x),Y:sy(o.c.y)})).filter(o=>o.X>=-20&&o.Y>=-20&&o.X<=w+20&&o.Y<=h+20);
+ const groups=new Map();const cluster=V.k<850&&visible.length>35;
+ for(const o of visible){const key=cluster&&o.p.id!==sel?Math.floor(o.X/44)+":"+Math.floor(o.Y/44):o.p.id;const g=groups.get(key)||[];g.push(o);groups.set(key,g);}
+ for(const g of groups.values()){if(g.length>1){const X=g.reduce((a,o)=>a+o.X,0)/g.length,Y=g.reduce((a,o)=>a+o.Y,0)/g.length;s+=`<g class="cluster" data-x="${X}" data-y="${Y}" tabindex="0" role="button" aria-label="Ampliar ${g.length} pontos" transform="translate(${X} ${Y})"><circle r="16"/><text>${g.length}</text></g>`;continue;}
+ const o=g[0],c=mode==="ivt"?cls(o.v):cc(o.p),X=o.X,Y=o.Y,lab=mode==="ivt"?CN[c]:CONS[o.p.conservacao]||CONS.desconhecido;
+ const shape=c==="hi"?`<path class="sh" d="M0-8L8 6H-8Z"/>`:c==="md"?`<path class="sh" d="M0-8L8 0L0 8L-8 0Z"/>`:`<circle class="sh" r="6"/>`;
+ s+=`<g class="mk ${c}" data-id="${esc(o.p.id)}" tabindex="0" role="button" aria-label="${esc(o.p.nome)}, ${esc(lab)}" transform="translate(${X} ${Y})"><title>${esc(o.p.nome)} · ${esc(lab)}</title>${o.p.id===sel?`<circle r="13" fill="none" stroke="#0b6b5b" stroke-width="3"/>`:""}<circle r="11" fill="transparent"/>${shape}${mode==="ivt"&&o.v!=null&&V.k>120?`<text class="lb" y="20" text-anchor="middle">${Math.round(o.v)}</text>`:""}</g>`;}
+ const realScale=V.k/Math.cos(unpx(V.x,V.y).lat*RAD),sc=[.025,.05,.1,.2,.5,1,2,5,10].find(n=>n*realScale>=55)||10,len=sc*realScale;
+ s+=`<g transform="translate(12 ${h-28})"><rect x="-5" y="-13" width="${len+74}" height="25" rx="4" fill="#fff" opacity=".88"/><path d="M0 0H${len}M0-4V4M${len}-4V4" stroke="#152521" stroke-width="2"/><text x="${len+6}" y="4" fill="#152521" font-size="11">${sc>=1?sc+" km":sc*1000+" m"}</text></g>`;
+ map.innerHTML=s;$("#cnt").textContent=`${L.length} de ${ALL().length} pontos`;tiles(w,h);}
+let TON=true;const TC=new Map();
+function tiles(w,h){const T=$("#tiles");if(!TON){T.innerHTML="";TC.clear();$("#att").hidden=true;$("#tileStatus").hidden=true;return;}
+ const z=Math.max(9,Math.min(19,Math.round(Math.log2(V.k*WORLD/256)))),n=2**z,unit=WORLD/n;
+ const left=V.x-w/2/V.k,top=V.y-h/2/V.k,idx=a=>Math.max(0,Math.min(n-1,Math.floor((a+WORLD/2)/unit)));
+ const x0=idx(left),x1=idx(left+w/V.k),y0=idx(top),y1=idx(top+h/V.k),keep=new Set();
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const key=z+"/"+x+"/"+y;keep.add(key);let im=TC.get(key);
+ if(!im){im=new Image();im.alt="";im.draggable=false;im.referrerPolicy="strict-origin-when-cross-origin";im.onload=()=>{$("#tileStatus").hidden=true;$("#att").hidden=false};im.onerror=()=>{im.dataset.failed="1";if(![...TC.values()].some(i=>i.complete&&i.naturalWidth>0))$("#tileStatus").hidden=false};TC.set(key,im);T.appendChild(im);im.src="https://tile.openstreetmap.org/"+key+".png";}
+ im.style.cssText=`left:${(x*unit-WORLD/2-left)*V.k}px;top:${(y*unit-WORLD/2-top)*V.k}px;width:${unit*V.k+.5}px;height:${unit*V.k+.5}px`;}
+ for(const[k,im]of TC)if(!keep.has(k)){im.remove();TC.delete(k);}$("#att").hidden=false;}
+$("#zt").onclick=function(){if(TON&&$("#tileStatus").hidden){TON=false;}else{TON=true;for(const [k,im] of TC)if(im.dataset.failed){im.remove();TC.delete(k);}}this.setAttribute("aria-pressed",TON);draw()};
+
+function zoomAt(cx,cy,f){const r=map.getBoundingClientRect(),dx=cx-r.left-r.width/2,dy=cy-r.top-r.height/2,wx=V.x+dx/V.k,wy=V.y+dy/V.k;V.k=Math.max(8,Math.min(2500,V.k*f));V.x=wx-dx/V.k;V.y=wy-dy/V.k}
+const P=new Map();let moved=0;
+map.addEventListener("pointerdown",e=>{P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===1)moved=0});
+addEventListener("pointermove",e=>{const o=P.get(e.pointerId);if(!o)return;
+ if(P.size===1){const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);V.x-=dx/V.k;V.y-=dy/V.k}
+ else if(P.size===2){const q=[...P].find(a=>a[0]!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(d0>0)zoomAt((e.clientX+q[0])/2,(e.clientY+q[1])/2,d1/d0);moved+=20}
+ P.set(e.pointerId,[e.clientX,e.clientY]);draw()});
+const pu=e=>P.delete(e.pointerId);addEventListener("pointerup",pu);addEventListener("pointercancel",pu);
+map.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2);draw()},{passive:false});
+function activate(e){const g=e.target.closest(".mk"),cl=e.target.closest(".cluster");if(g)pick(g.dataset.id);else if(cl){const r=map.getBoundingClientRect();V.x+=(+cl.dataset.x-r.width/2)/V.k;V.y+=(+cl.dataset.y-r.height/2)/V.k;V.k=Math.min(2500,V.k*2.5);draw();}}
+map.addEventListener("click",e=>{if(moved<=8)activate(e)});
+map.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();activate(e)}});
+$("#zi").onclick=()=>{const r=map.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.4);draw()};
+$("#zo").onclick=()=>{const r=map.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1/1.4);draw()};
+$("#zr").onclick=()=>{fit();draw()};
+new ResizeObserver(draw).observe(map);
+
+/* ---------- ficha ---------- */
+function pick(id){sel=id;const p=ALL().find(x=>x.id===id);if(p){const c=px(p),r=map.getBoundingClientRect();V.k=Math.max(V.k,160);V.x=c.x;V.y=c.y;if(r.width>=800)V.x+=185/V.k;else V.y+=r.height*.2/V.k}sheet();draw();const s=$("#sheet");if(!s.hidden)s.focus()}
+function advice(p,v){if(v==null)return["Vistoriar o ponto antes de propor intervenção."];const a=[];if(p.abrigo===100)a.push("Abrigo novo");else if(p.abrigo===50||p.sombra>=50)a.push("Retrofit de cobertura");if(p.arv>=50)a.push("Corredor verde (espécies e local definidos por técnico)");if(!a.length)a.push("Monitorar e manter");return a}
+function sheet(){const s=$("#sheet"),p=ALL().find(x=>x.id===sel);if(!p){s.hidden=true;return}
+ const v=ivt(p),c=cls(v),miss=K.filter(k=>p[k]==null),adv=advice(p,v);
+ let h=`<div class="row"><div><h2>${esc(p.nome)}</h2><div class="mut">${esc(p.bairro||"Bairro não informado")} · ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</div></div><button class="x" id="cl" aria-label="Fechar ficha">✕</button></div>
+ <p><span class="b ${c}">${IC[c]} ${CN[c]}</span><strong class="big">IVT ${v==null?"—":f1(v)}</strong></p>`;
+ h+=`<div class="box"><strong>Conservação: ${esc(CONS[p.conservacao]||CONS.desconhecido)}</strong><br>Presença de abrigo (OSM): ${p.abrigoOSM==="yes"?"Sim":p.abrigoOSM==="no"?"Não":"Não informada"}${p.conditionTag?`<br>Etiqueta OSM: ${esc(p.conditionTag)}`:""}${p.reportDate?`<br>Relato local em ${new Date(p.reportDate).toLocaleDateString("pt-BR")} · revisão pendente`:""}</div><button class="btn pri" id="evalPoint">Avaliar este ponto</button>`;
+ K.forEach(k=>{const x=p[k];h+=`<div class="crit"><div class="t"><span>${LAB[k]}: <strong>${x==null?"não avaliado":OPT[k][x]}</strong></span><span class="mut">${x==null?"pendente":"+"+f1(W[k]*x)+" pts"} (peso ${W[k]*100}%)</span></div><div class="trk"><i style="width:${x||0}%"></i></div></div>`});
+ if(miss.length)h+=`<div class="box">Dados pendentes: ${miss.map(k=>LAB[k]).join(", ")}. Marcado como <strong>pendente de vistoria</strong>: falta de dado não significa ausência de risco.</div>`;
+ h+=`<h3>Proposta de intervenção</h3><ul>${adv.map(a=>`<li>${a}</li>`).join("")}</ul>`;
+ if(adv.includes("Abrigo novo"))h+=`<div class="box">Estimativa preliminar (hipóteses do plano, não é cotação): custo direto ≈ R$ 15.000, preço de referência R$ 20.000 e manutenção verde R$ 650/mês.</div>`;
+ else if(v!=null&&!adv.includes("Monitorar e manter"))h+=`<div class="box">Valor a cotar com fornecedores. O plano ainda não define preço para esta intervenção.</div>`;
+ h+=`<p class="mut">Origem: ${p.orig==="osm"?"OpenStreetMap (colaborativo), sem garantia de atualização ou vistoria.":p.orig==="cualbondi"?"Cualbondi, coordenadas publicadas; sem vistoria.":"relato registrado neste navegador, revisão manual pendente."}${p.obs?`<br>Observação: ${esc(p.obs)}`:""}${p.url?`<br><a href="${esc(p.url)}" target="_blank" rel="noopener">Consultar fonte da localização</a>`:""}<br><a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Ver localização no Google Maps</a></p>`;
+ s.innerHTML=h;s.hidden=false;$("#evalPoint").onclick=()=>editPoint(p);$("#cl").onclick=()=>{sel=null;sheet();draw()}}
+
+/* ---------- filtros ---------- */
+function fillB(){const b=[...new Set(ALL().map(p=>p.bairro).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt"));
+ $("#fb").innerHTML=`<option value="">Todos os bairros</option>`+b.map(x=>`<option>${esc(x)}</option>`).join("");$("#fb").value=b.includes(F.bairro)?F.bairro:"";
+ $("#bl").innerHTML=b.map(x=>`<option value="${esc(x)}">`).join("")}
+$("#fq").oninput=e=>{F.q=e.target.value.trim().toLowerCase();draw()};
+$("#mode").onchange=e=>{mode=e.target.value;legend();draw()};$("#fcon").onchange=e=>{F.conservacao=e.target.value;draw()};$("#sync").onclick=sync;
+$("#fb").onchange=e=>{F.bairro=e.target.value;draw()};$("#fc").onchange=e=>{F.cls=e.target.value;draw()};$("#fs").onchange=e=>{F.sombra=e.target.value;draw()};
+
+/* ---------- ranking e exportação ---------- */
+function rank(){const L=ALL().map(p=>({p,v:ivt(p)})).sort((a,b)=>(b.v??-1)-(a.v??-1)||a.p.nome.localeCompare(b.p.nome,"pt"));
+ const n=c=>L.filter(o=>cls(o.v)===c).length;
+ $("#chips").innerHTML=`<div class="chip"><b>${L.length}</b>pontos</div>`+["hi","md","lo","pe"].map(c=>`<div class="chip ${c}" style="color:var(--c)"><b>${n(c)}</b>${IC[c]} ${CN[c]}</div>`).join("");
+ $("#rb").innerHTML=L.map((o,i)=>{const p=o.p,c=cls(o.v);const fat=o.v==null?"Dados pendentes":K.map(k=>[k,W[k]*p[k]]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(a=>`${LAB[a[0]]} (+${f1(a[1])})`).join("; ")||"Sem fatores relevantes";
+  return`<tr><td>${o.v==null?"—":i+1}</td><td><strong>${esc(p.nome)}</strong><br><span class="mut">${esc(p.bairro)}${p.reportDate?" · relato local":""}</span></td><td><strong>${o.v==null?"—":f1(o.v)}</strong></td><td><span class="b ${c}">${IC[c]} ${CN[c]}</span></td><td>${esc(CONS[p.conservacao]||CONS.desconhecido)}</td><td>${fat}</td><td><button class="btn" data-go="${p.id}">Ver</button></td></tr>`}).join("");
+ $("#nc").textContent=C.length+Object.keys(R).length}
+$("#rb").onclick=e=>{const b=e.target.closest("[data-go]");if(b){show("mapa");F.q=F.bairro=F.cls=F.sombra=F.conservacao="";$("#fcon").value="";$("#fq").value="";fillB();$("#fc").value="";$("#fs").value="";pick(b.dataset.go)}};
+const rows=()=>ALL().map(p=>{const v=ivt(p);return{id:p.id,nome:p.nome,bairro:p.bairro,latitude:p.lat,longitude:p.lon,sombra:p.sombra,abrigo:p.abrigo,arborizacao:p.arv,vulnerabilidade:p.vuln,fluxo:p.fluxo,ivt:v==null?"":v,classe:CN[cls(v)],conservacao:CONS[p.conservacao]||CONS.desconhecido,abrigo_osm:p.abrigoOSM||"",data_relato:p.reportDate||"",origem:p.orig,fonte:p.url||"",observacao:p.obs||""}});
+$("#ecsv").onclick=()=>{const R=rows();if(!R.length){$("#est").textContent="Sem dados para exportar.";return}const h=Object.keys(R[0]),q=x=>{x=x==null?"":String(x);return/[",\n;]/.test(x)?`"${x.replace(/"/g,'""')}"`:x};$("#ta").value=[h.join(",")].concat(R.map(r=>h.map(k=>q(r[k])).join(","))).join("\n")};
+$("#ejson").onclick=()=>{$("#ta").value=JSON.stringify({type:"FeatureCollection",features:rows().map(r=>({type:"Feature",geometry:{type:"Point",coordinates:[r.longitude,r.latitude]},properties:r}))},null,1)};
+$("#ecp").onclick=()=>{const t=$("#ta");if(!t.value){$("#est").textContent="Gere o CSV ou o GeoJSON primeiro.";return}t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}$("#est").textContent=ok?"Copiado.":"Selecione o texto e copie manualmente."};
+
+/* ---------- avaliação ---------- */
+$("#cr").innerHTML=K.map(k=>`<div><label for="c-${k}">${LAB[k]}</label><select id="c-${k}"><option value="">Não observado</option>${[0,50,100].map(x=>`<option value="${x}">${OPT[k][x]}</option>`).join("")}</select></div>`).join("");
+const val=()=>{const o={};K.forEach(k=>{const x=$("#c-"+k).value;o[k]=x===""?null:+x});return o};
+function prev(){const o=val(),v=ivt(o);$("#prev").innerHTML=v==null?"IVT: <strong>pendente de vistoria</strong> (preencha os cinco critérios para calcular).":`IVT calculado: <strong>${f1(v)}</strong> · prioridade <strong>${IC[cls(v)]} ${CN[cls(v)]}</strong>`}
+$("#cr").onchange=prev;prev();
+let editing=null;
+function resetForm(){editing=null;["an","ab","alat","alon","ao"].forEach(i=>{$("#"+i).value="";$("#"+i).readOnly=false});K.forEach(k=>$("#c-"+k).value="");$("#acon").value="desconhecido";$("#editNotice").hidden=true;$("#cancelEdit").hidden=true;$("#ac").disabled=false;$("#aerr").textContent="";prev();}
+function editPoint(p){resetForm();editing=p.id;$("#an").value=p.nome;$("#ab").value=p.bairro||"";$("#alat").value=p.lat;$("#alon").value=p.lon;$("#alat").readOnly=$("#alon").readOnly=true;$("#ac").disabled=true;$("#ao").value=p.obs||"";$("#acon").value=p.conservacao||"desconhecido";K.forEach(k=>$("#c-"+k).value=p[k]??"");$("#editNotice").textContent="Avaliação vinculada a: "+p.nome+" · as coordenadas do ponto serão preservadas.";$("#editNotice").hidden=false;$("#cancelEdit").hidden=false;prev();show("av");}
+$("#cancelEdit").onclick=resetForm;
+$("#ac").onclick=()=>{const p=unpx(V.x,V.y);$("#alat").value=p.lat.toFixed(6).replace(".",",");$("#alon").value=p.lon.toFixed(6).replace(".",",")};
+const num=s=>{const v=String(s).trim().replace(",",".");return v?Number(v):NaN};
+$("#as").onclick=()=>{const e=$("#aerr"),nome=$("#an").value.trim(),lat=num($("#alat").value),lon=num($("#alon").value);e.textContent="";
+ if(!nome){e.textContent="Informe o nome ou a referência do ponto.";return}
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<CITY.south||lat>CITY.north||lon<CITY.west||lon>CITY.east){e.textContent="Informe coordenadas na região de Osasco.";return}
+ const fields=Object.assign({nome,bairro:$("#ab").value.trim(),obs:$("#ao").value.trim(),conservacao:$("#acon").value,reportDate:new Date().toISOString()},val());let id=editing;
+ if(id){R[id]=fields;}else{id="C"+Date.now().toString(36);C.push(Object.assign({id,lat,lon,orig:"contrib"},fields));}
+ const persisted=save();resetForm();fillB();rank();show("mapa");F.q=F.bairro=F.cls=F.sombra=F.conservacao="";["fq","fb","fc","fs","fcon"].forEach(i=>$("#"+i).value="");pick(id);toast(persisted?"Avaliação local registrada; revisão manual pendente.":"Avaliação registrada nesta sessão; armazenamento indisponível.");};
+let arm=false;$("#ad").onclick=function(){const n=C.length+Object.keys(R).length;if(!n){toast("Não há contribuições para apagar.");return}
+ if(!arm){arm=true;this.textContent="Confirmar: apagar "+n;setTimeout(()=>{arm=false;this.textContent="Apagar todas"},4000);return}
+ arm=false;this.textContent="Apagar todas";C=[];R={};save();resetForm();if(sel&&sel[0]==="C")sel=null;sheet();fillB();rank();draw();toast("Contribuições apagadas.");};
+
+/* ---------- navegação ---------- */
+function show(v){document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v?"page":"false"));if(v==="mapa")requestAnimationFrame(draw);if(v==="rank")rank()}
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
+$("#wt").innerHTML=K.map(k=>`<tr><td><strong>${LAB[k]}</strong></td><td>${W[k]*100}%</td><td>${OPT[k][0]}</td><td>${OPT[k][50]}</td><td>${OPT[k][100]}</td></tr>`).join("");
+fillB();rank();legend();status();show("mapa");if(!cache?.date||Date.now()-Date.parse(cache.date)>86400000)sync();
+</script>
+</body>
+</html>
