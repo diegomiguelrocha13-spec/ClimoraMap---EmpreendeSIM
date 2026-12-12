@@ -181,7 +181,8 @@ function draw(){const r=map.getBoundingClientRect(),w=r.width,h=r.height;if(!w||
 let TON=true,TERR=0,TLOAD=0;const TC=new Map();
 function tiles(w,h){const T=$("#tiles");
  if(!TON||(TERR>=4&&!TLOAD)){T.innerHTML="";TC.clear();$("#att").hidden=true;return}
- const z=Math.max(3,Math.min(18,Math.round(Math.log2(V.k*0.1436)))),n=2**z,cl=v=>Math.max(0,Math.min(n-1,v));
+ const pxPerKmBase=256/(40075.016686*Math.cos(LAT0*Math.PI/180));
+ const z=Math.max(3,Math.min(18,Math.round(Math.log2(V.k/pxPerKmBase)))),n=2**z,cl=v=>Math.max(0,Math.min(n-1,v));
  const ll=(a,b)=>({lon:LON0+(V.x+(a-w/2)/V.k)/KX,lat:LAT0-(V.y+(b-h/2)/V.k)/KY});
  const A=ll(0,0),B=ll(w,h);
  const tx=lo=>Math.floor((lo+180)/360*n),ty=la=>{const r=la*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
@@ -275,3 +276,20 @@ fillB();rank();show("mapa");
 </script>
 </body>
 </html>
+```[cite: 1]
+
+<Steps>
+  <Step subtitle="No GitHub" title="Cole o código completo e faça o commit">
+    Abra o arquivo `climora-map.html` no seu repositório, selecione todo o conteúdo atual, cole o código acima e clique em **Commit changes...**[cite: 1].
+    *Verification:* O arquivo salvo no repositório contém a linha com `pxPerKmBase`[cite: 1].
+  </Step>
+  <Step subtitle="No navegador" title="Atualize a página sem cache">
+    Abra o link do GitHub Pages e pressione **Ctrl + Shift + R** (ou **Cmd + Shift + R** no Mac) para carregar a versão nova[cite: 1].
+    *Verification:* O mapa abre focado em Osasco, com os pontos coloridos e as ruas alinhadas sobre eles[cite: 1].
+  </Step>
+</Steps>
+
+<ElicitationsGroup message="Depois de colar, me avise se precisar de mais algum ajuste:">
+  <Elicitation label="Rua ainda desalinhada" query="Colei o código novo, mas os pontos ainda não batem exatamente com as ruas no mapa."/>
+  <Elicitation label="Mudar zoom inicial" query="Como faço para o mapa já abrir com o zoom mais perto dos pontos de Osasco?"/>
+</ElicitationsGroup>
